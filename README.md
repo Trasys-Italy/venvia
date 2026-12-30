@@ -9,7 +9,7 @@ Il progetto è all'inizio: il codice è in prova e non è pronto per un negozio 
 | Cartella | Contenuto | Stato |
 |---|---|---|
 | `modules/venviamagazzino` | Modulo PrestaShop 9: pezzi unici con seriale, grado e costo, sincronizzati tra negozio e sito online. [Istruzioni](modules/venviamagazzino/README.md) | Prima versione, da provare |
-| `bagisto/Venvia` | Pacchetto Bagisto 2.5 che scambia pezzi e ordini con il modulo PrestaShop. [Note](bagisto/Venvia/LEGGIMI.md) | Prova tecnica |
+| `bagisto/Venvia/Pezzi` | Pacchetto Bagisto 2.5: gestionale del negozio, scambia pezzi e vendite con il sito PrestaShop. [Istruzioni](bagisto/Venvia/Pezzi/README.md) | Prima versione, da provare |
 
 ## Collaborare
 
