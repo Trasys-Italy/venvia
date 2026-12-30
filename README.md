@@ -14,3 +14,7 @@ Il progetto è all'inizio: il codice è in prova e non è pronto per un negozio 
 ## Collaborare
 
 Le proposte sono benvenute e vengono approvate dal responsabile del progetto prima di entrare. Vedi [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licenza
+
+[MIT](LICENSE). Inviando una modifica si accetta che venga pubblicata con la stessa licenza.
