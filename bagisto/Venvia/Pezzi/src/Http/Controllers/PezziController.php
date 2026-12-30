@@ -5,11 +5,13 @@ namespace Venvia\Pezzi\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 use Venvia\Pezzi\DataGrids\PezziDataGrid;
 use Venvia\Pezzi\Models\Pezzo;
 use Venvia\Pezzi\Services\Magazzino;
 use Venvia\Pezzi\Services\Ponte;
+use Venvia\Pezzi\Services\Registro;
 
 class PezziController extends Controller
 {
@@ -98,10 +100,12 @@ class PezziController extends Controller
 
         $pezzo->fill([
             'codice' => $dati['codice'] ?? $pezzo->codice,
-            'costo' => $dati['costo'] ?: 0,
-            'spese' => $dati['spese'] ?: 0,
             'seriale' => $dati['tipo_seriale'] === 'nessuno' ? null : $dati['seriale'],
         ] + array_intersect_key($dati, array_flip(['condizione', 'grado', 'tipo_seriale', 'regime_iva', 'canale', 'stato', 'note'])));
+
+        $this->applicaCosti($pezzo, $dati);
+        $this->controllaRettifica($pezzo);
+        $vecchioPrezzo = $pezzo->exists ? (float) $pezzo->prodotto?->price : null;
 
         try {
             $this->magazzino->salva($pezzo, [
@@ -114,7 +118,48 @@ class PezziController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
+        if ($vecchioPrezzo !== null && $vecchioPrezzo !== (float) $dati['prezzo']) {
+            app(Registro::class)->nota('prezzo: '.$vecchioPrezzo.' > '.(float) $dati['prezzo']);
+        }
+
         return redirect()->route('admin.venvia.pezzi.index')->with('success', 'Pezzo '.$pezzo->codice.' salvato.');
+    }
+
+    /** Chi non vede un importo non può nemmeno cambiarlo: quello esistente resta com'è. */
+    private function applicaCosti(Pezzo $pezzo, array $dati): void
+    {
+        $costi = bouncer()->hasPermission('venvia.pezzi.costi');
+
+        if ($costi || bouncer()->hasPermission('venvia.pezzi.spese')) {
+            $pezzo->spese = (float) ($dati['spese'] ?? 0);
+        }
+
+        if (! $costi) {
+            return;
+        }
+
+        $costo = (float) ($dati['costo'] ?? 0);
+
+        if ($costo !== (float) $pezzo->costo && ! bouncer()->hasPermission('venvia.pezzi.oltre_limite')) {
+            $limite = Ponte::stato('limite_acquisto');
+
+            if ($costo > (float) $limite) {
+                throw ValidationException::withMessages(['costo' => $limite === null
+                    ? 'Il limite di acquisto non è ancora impostato: il pezzo va registrato da un responsabile autorizzato.'
+                    : 'Oltre il limite di '.core()->formatBasePrice((float) $limite).' per acquisto serve un responsabile autorizzato.']);
+            }
+        }
+
+        $pezzo->costo = $costo;
+    }
+
+    private function controllaRettifica(Pezzo $pezzo): void
+    {
+        $ritiro = $pezzo->exists && $pezzo->isDirty('stato') && in_array('ritirato', [$pezzo->stato, $pezzo->getOriginal('stato')], true);
+
+        if ($ritiro && ! bouncer()->hasPermission('venvia.pezzi.rettifica')) {
+            throw ValidationException::withMessages(['stato' => 'Per ritirare un pezzo o rimetterlo in magazzino serve un responsabile autorizzato.']);
+        }
     }
 
     public static function testoSemplice(?string $html): string
@@ -130,6 +175,7 @@ class PezziController extends Controller
     public function vendi(int $id)
     {
         $pezzo = Pezzo::findOrFail($id);
+        app(Registro::class)->nota('Pezzo '.$pezzo->codice);
 
         return $this->magazzino->vendiAlBanco($pezzo)
             ? $this->torna($pezzo, 'success', 'Pezzo '.$pezzo->codice.' venduto al banco. Lo scontrino va emesso a parte.')

@@ -2,9 +2,10 @@
     use Venvia\Pezzi\Models\Pezzo;
 
     $venduto = $pezzo->stato === 'venduto';
-    $numero = fn ($n) => $n === null ? '' : rtrim(rtrim(number_format((float) $n, 2, ',', ''), '0'), ',');
+    $numero = fn ($n) => $n === null ? '' : number_format((float) $n, 2, ',', '');
     $descrizione = \Venvia\Pezzi\Http\Controllers\PezziController::testoSemplice($prodotto?->description);
     $stati = array_diff_key(Pezzo::STATI, ['venduto' => 1]);
+    $costi = bouncer()->hasPermission('venvia.pezzi.costi');
 @endphp
 
 <x-admin::layouts>
@@ -67,8 +68,12 @@
                 @include('venvia::campo', ['nome' => 'grado', 'etichetta' => 'Grado', 'valore' => $pezzo->grado, 'voci' => Pezzo::GRADI])
                 @include('venvia::campo', ['nome' => 'tipo_seriale', 'etichetta' => 'Tipo di seriale', 'valore' => $pezzo->tipo_seriale, 'voci' => Pezzo::SERIALI])
                 @include('venvia::campo', ['nome' => 'seriale', 'etichetta' => 'Seriale o IMEI', 'valore' => $pezzo->seriale])
-                @include('venvia::campo', ['nome' => 'costo', 'etichetta' => 'Costo di acquisto', 'valore' => $numero($pezzo->costo)])
-                @include('venvia::campo', ['nome' => 'spese', 'etichetta' => 'Spese di riparazione', 'valore' => $numero($pezzo->spese)])
+                @if ($costi)
+                    @include('venvia::campo', ['nome' => 'costo', 'etichetta' => 'Costo di acquisto', 'valore' => $numero($pezzo->costo)])
+                @endif
+                @if ($costi || bouncer()->hasPermission('venvia.pezzi.spese'))
+                    @include('venvia::campo', ['nome' => 'spese', 'etichetta' => 'Spese di riparazione', 'valore' => $numero($pezzo->spese)])
+                @endif
                 @include('venvia::campo', ['nome' => 'regime_iva', 'etichetta' => 'IVA', 'valore' => $pezzo->regime_iva, 'voci' => Pezzo::REGIMI])
                 @include('venvia::campo', ['nome' => 'note', 'etichetta' => 'Note interne', 'valore' => $pezzo->note, 'tipo' => 'textarea', 'aiuto' => 'Costo, seriale e note non vengono inviati al sito online.'])
             </div>

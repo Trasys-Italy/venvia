@@ -24,6 +24,8 @@ class Pezzo extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = ['costo' => 'decimal:4', 'spese' => 'decimal:4'];
+
     public function prodotto()
     {
         return $this->belongsTo(Product::class, 'product_id');

@@ -43,7 +43,7 @@ class Ponte
         return DB::table('venvia_stato')->where('nome', $nome)->value('valore');
     }
 
-    private function annota(string $nome, ?string $valore): void
+    public static function annota(string $nome, ?string $valore): void
     {
         DB::table('venvia_stato')->updateOrInsert(['nome' => $nome], ['valore' => $valore]);
     }
@@ -58,12 +58,12 @@ class Ponte
 
         try {
             $esito = $this->scambia();
-            $this->annota('ultimo_contatto', (string) time());
-            $this->annota('ultimo_errore', null);
+            self::annota('ultimo_contatto', (string) time());
+            self::annota('ultimo_errore', null);
 
             return $esito;
         } catch (Throwable $e) {
-            $this->annota('ultimo_errore', $e->getMessage());
+            self::annota('ultimo_errore', $e->getMessage());
 
             throw $e;
         } finally {
@@ -84,7 +84,7 @@ class Ponte
 
         if (self::stato('sito') !== $sito) {
             $this->magazzino->ripubblicaTutto();
-            $this->annota('sito', $sito);
+            self::annota('sito', $sito);
         }
 
         $inviati = $ricevuti = 0;

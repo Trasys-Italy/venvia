@@ -2,7 +2,7 @@
     "name": "venvia/bagisto-pezzi",
     "description": "Pezzi usati e ricondizionati per Bagisto, sincronizzati con il sito PrestaShop.",
     "license": "MIT",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "require": {
         "php": "^8.4"
     },
